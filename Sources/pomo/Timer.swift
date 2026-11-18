@@ -182,11 +182,22 @@ func readChar() -> Character? {
 ///   - color: ANSI color for the progress bar.
 ///
 /// - Returns: The total time the user stayed in the overflow state, in seconds.
-func waitForContinue(completed: Int, phase: String, cycle: Int, color: String) -> Int {
+func waitForContinue(completed: Int, phase: String, cycle: Int, color: String, sound: String? = nil) -> Int {
     let startTime = Date()
+    var lastIntervalPlayed = 0
 
     while true {
         let elapsedOverflow = Int(Date().timeIntervalSince(startTime))
+
+        // Play sound every 5 minutes of overflow
+        if let soundPath = sound {
+            let interval = elapsedOverflow / 300
+            if interval > lastIntervalPlayed {
+                lastIntervalPlayed = interval
+                playCustomSound(soundPath)
+            }
+        }
+
         renderOverflow(completed: completed, overflow: elapsedOverflow, phase: phase, cycle: cycle, color: color)
 
         // Check for 'c' key press (non-blocking)
@@ -209,12 +220,14 @@ func waitForContinue(completed: Int, phase: String, cycle: Int, color: String) -
 ///   - cycle: Cycle number for display.
 ///   - color: ANSI color for the progress bar.
 ///   - sessionType: The type of session (work or break) for tracking.
+///   - sound: Optional path to a sound file to play on overflow, every 5 minutes.
 ///   - onTimerComplete: Optional callback invoked when the timer reaches zero,
 ///     before the user is prompted to continue.
 ///
 /// - Returns: A Session object containing the timing data for this segment.
 func runSegment(duration: Int, phase: String, cycle: Int, color: String,
                 sessionType: SessionType,
+                sound: String? = nil,
                 onTimerComplete: (() -> Void)? = nil) async -> Session {
     let totalSeconds = duration * 60
     let segmentDuration = totalSeconds
@@ -235,10 +248,12 @@ func runSegment(duration: Int, phase: String, cycle: Int, color: String,
             break
         }
 
+        // While paused, display elapsed time as if it stopped at pause moment
+        let displayElapsed = paused ? Int(pauseStartTime!.timeIntervalSince(segmentStartTime)) - totalPausedSeconds : elapsed
         if paused {
-            renderPaused(elapsed: elapsed, total: totalSeconds, phase: phase, cycle: cycle, color: color)
+            renderPaused(elapsed: displayElapsed, total: totalSeconds, phase: phase, cycle: cycle, color: color)
         } else {
-            renderTimer(elapsed: elapsed, total: totalSeconds, phase: phase, cycle: cycle, color: color)
+            renderTimer(elapsed: displayElapsed, total: totalSeconds, phase: phase, cycle: cycle, color: color)
         }
 
         if let ch = readChar() {
@@ -271,7 +286,7 @@ func runSegment(duration: Int, phase: String, cycle: Int, color: String,
     onTimerComplete?()
 
     // Wait for user to press 'c' to continue
-    _ = waitForContinue(completed: segmentDuration, phase: phase, cycle: cycle, color: color)
+    _ = waitForContinue(completed: segmentDuration, phase: phase, cycle: cycle, color: color, sound: sound)
 
     let sessionEndTime = Date()
     let actualDuration = Int(sessionEndTime.timeIntervalSince(segmentStartTime))
