@@ -112,3 +112,4 @@ pomo/
 - When running inside herdr, completion notifications use herdr's system; otherwise the terminal bell is used.
 - **Session tracking:** Sessions are stored in `~/.config/pomo/sessions.json`. Each session records start/end time, planned vs actual duration, session type (work/break), and completion status.
 - **Overflow audio queue:** When a session runs past its planned duration, an overflow reminder sound plays every 5 minutes. This uses the same custom sound specified with the `-s` flag and applies to both work and break sessions.
+- **Skip behavior:** Skipping a break ('c') ends the break immediately with no overflow screen and starts the next work session. Skipping a work segment still shows the overflow/continue screen but fires no completion notification.

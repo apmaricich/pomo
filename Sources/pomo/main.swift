@@ -87,6 +87,7 @@ func handleWork(overrides: CLIOverrides, config: Config) async {
                 color: ANSI.colorBlue,
                 sessionType: .breakPeriod,
                 sound: config.sound,
+                skipEndsSegment: true,
                 onTimerComplete: {
                     notify(title: "Break complete", body: "Start working when you are ready", customSound: config.sound)
                 }
@@ -120,6 +121,7 @@ func handleBreak(overrides: CLIOverrides, config: Config) async {
         color: ANSI.colorBlue,
         sessionType: .breakPeriod,
         sound: config.sound,
+        skipEndsSegment: true,
         onTimerComplete: {
             notify(title: "Break complete", body: "Time to get back to work!", customSound: config.sound)
         }

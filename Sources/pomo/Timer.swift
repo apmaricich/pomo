@@ -221,6 +221,11 @@ func waitForContinue(completed: Int, phase: String, cycle: Int, color: String, s
 ///   - color: ANSI color for the progress bar.
 ///   - sessionType: The type of session (work or break) for tracking.
 ///   - sound: Optional path to a sound file to play on overflow, every 5 minutes.
+///   - skipEndsSegment: When true and the segment is skipped ('c' pressed), the
+///     segment ends immediately: no completion notification, no final 100% bar,
+///     and no overflow wait prompt. The Session is returned at once with
+///     completedNaturally = false. When false (default), a skip shows the overflow
+///     screen as today. Completion notifications are never fired on skip.
 ///   - onTimerComplete: Optional callback invoked when the timer reaches zero,
 ///     before the user is prompted to continue.
 ///
@@ -228,6 +233,7 @@ func waitForContinue(completed: Int, phase: String, cycle: Int, color: String, s
 func runSegment(duration: Int, phase: String, cycle: Int, color: String,
                 sessionType: SessionType,
                 sound: String? = nil,
+                skipEndsSegment: Bool = false,
                 onTimerComplete: (() -> Void)? = nil) async -> Session {
     let totalSeconds = duration * 60
     let segmentDuration = totalSeconds
@@ -279,14 +285,21 @@ func runSegment(duration: Int, phase: String, cycle: Int, color: String,
         usleep(100_000)
     }
 
-    // Final tick: show 100% complete
-    renderTimer(elapsed: totalSeconds, total: totalSeconds, phase: phase, cycle: cycle, color: color)
+    if completedNaturally {
+        // Final tick: show 100% complete
+        renderTimer(elapsed: totalSeconds, total: totalSeconds, phase: phase, cycle: cycle, color: color)
 
-    // Notify caller that the segment is done
-    onTimerComplete?()
+        // Notify caller that the segment is done
+        onTimerComplete?()
 
-    // Wait for user to press 'c' to continue
-    _ = waitForContinue(completed: segmentDuration, phase: phase, cycle: cycle, color: color, sound: sound)
+        // Wait for user to press 'c' to continue
+        _ = waitForContinue(completed: segmentDuration, phase: phase, cycle: cycle, color: color, sound: sound)
+    } else if !skipEndsSegment {
+        // Skipped segment (default overflow behavior): no final bar and no
+        // completion notification; wait for 'c' to continue.
+        _ = waitForContinue(completed: segmentDuration, phase: phase, cycle: cycle, color: color, sound: sound)
+    }
+    // else: skipEndsSegment == true — return immediately, no extra rendering or prompt.
 
     let sessionEndTime = Date()
     let actualDuration = Int(sessionEndTime.timeIntervalSince(segmentStartTime))
