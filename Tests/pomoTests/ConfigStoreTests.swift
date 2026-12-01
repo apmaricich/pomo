@@ -128,4 +128,30 @@ final class ConfigStoreTests: XCTestCase {
         let contents = try? String(contentsOf: configPath, encoding: .utf8)
         XCTAssertFalse(contents?.contains("\"sound\"") == true)
     }
+
+    // MARK: - Warning / Fallback Tests
+
+    func testLoadConfig_malformedJSON_returnsDefaultsWithoutCrash() {
+        let configDir = tempDir
+            .appendingPathComponent(".config")
+            .appendingPathComponent("pomo")
+        let configPath = configDir.appendingPathComponent("config.json")
+
+        try? Data("{\"duration\": \"not-an-int\"}".utf8).write(to: configPath)
+
+        let config = loadConfig()
+        // Malformed content -> defaults, and file is left intact
+        XCTAssertEqual(config.duration, 25)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: configPath.path))
+    }
+
+    func testSaveConfig_doesNotThrowWhenDirectoryCannotBeCreated() {
+        // Point HOME at a path that cannot be created (a file, not a dir)
+        let blockingFile = tempDir.appendingPathComponent("blocker")
+        try? "x".write(to: blockingFile, atomically: true, encoding: .utf8)
+        setenv("HOME", blockingFile.path, 1)
+
+        // Should not crash; warning printed to stderr
+        saveConfig(Config(duration: 25, cycles: 1, breakDuration: 5, sound: nil))
+    }
 }

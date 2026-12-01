@@ -88,13 +88,18 @@ pomo/
 ├── Package.swift
 ├── Sources/
 │   └── pomo/
-│       ├── main.swift          # Entry point, CLI parsing
-│       ├── Timer.swift         # Countdown logic
-│       ├── Herdr.swift         # herdr integration
-│       ├── SessionStore.swift  # Persistent session tracking
-│       └── Stats.swift         # Usage stats and reporting
+│       ├── main.swift          # Entry point, subcommand routing (work/break/stats/log)
+│       ├── Timer.swift         # Countdown logic and in-place display
+│       ├── Herdr.swift         # herdr integration and notification sounds
+│       ├── Session.swift       # Session model (Codable), SessionType
+│       ├── SessionSource.swift # Session source enum (timer vs manual)
+│       ├── SessionStore.swift  # Persistent session tracking (sessions.json)
+│       ├── Config.swift        # CLI override parsing and validation
+│       ├── ConfigStore.swift   # Persisted config (config.json) load/save
+│       ├── Stats.swift         # Stats computation and reporting (printStats)
+│       └── LogCommand.swift    # Manual session logging (parseTime, log command)
 ├── Tests/
-│   └── pomoTests/
+│   └── pomoTests/              # Test files (see directory)
 ├── .swiftlint.yml
 ├── AGENTS.md
 └── README.md

@@ -127,4 +127,96 @@ final class SessionStoreTests: XCTestCase {
 
         XCTAssertEqual(store.loadSessions().count, 2)
     }
+
+    // MARK: - Boundary Overlap Tests
+
+    func testFilterIncludesSessionSpanningStartBoundary() throws {
+        let now = Date()
+        // Starts before range start, ends inside range
+        let session = Session(startTime: now.addingTimeInterval(-10000), endTime: now.addingTimeInterval(-5000), plannedDuration: 1500, actualDuration: 1500, type: .work, completedNaturally: true)
+        try store.saveSession(session)
+
+        let filtered = store.filterByPeriod(from: now.addingTimeInterval(-8000), to: now)
+        XCTAssertEqual(filtered.count, 1)
+        XCTAssertEqual(filtered[0].id, session.id)
+    }
+
+    func testFilterIncludesSessionSpanningEndBoundary() throws {
+        let now = Date()
+        // Starts inside range, ends after range end
+        let session = Session(startTime: now.addingTimeInterval(-3000), endTime: now.addingTimeInterval(3000), plannedDuration: 1500, actualDuration: 1500, type: .work, completedNaturally: true)
+        try store.saveSession(session)
+
+        let filtered = store.filterByPeriod(from: now.addingTimeInterval(-6000), to: now)
+        XCTAssertEqual(filtered.count, 1)
+        XCTAssertEqual(filtered[0].id, session.id)
+    }
+
+    func testFilterExcludesNonOverlappingSessions() throws {
+        let now = Date()
+        let before = Session(startTime: now.addingTimeInterval(-10000), endTime: now.addingTimeInterval(-9000), plannedDuration: 1500, actualDuration: 1500, type: .work, completedNaturally: true)
+        let after = Session(startTime: now.addingTimeInterval(1000), endTime: now.addingTimeInterval(2500), plannedDuration: 1500, actualDuration: 1500, type: .work, completedNaturally: true)
+
+        try store.saveSession(before)
+        try store.saveSession(after)
+
+        let filtered = store.filterByPeriod(from: now.addingTimeInterval(-5000), to: now)
+        XCTAssertEqual(filtered.count, 0)
+    }
+
+    // MARK: - Pruning Tests
+
+    func testSaveSessionPrunesSessionsOlderThan90Days() throws {
+        let now = Date()
+        let old = Session(startTime: now.addingTimeInterval(-100 * 24 * 3600), endTime: now.addingTimeInterval(-99 * 24 * 3600), plannedDuration: 1500, actualDuration: 1500, type: .work, completedNaturally: true)
+        let recent = Session(startTime: now.addingTimeInterval(-3600), endTime: now, plannedDuration: 1500, actualDuration: 1500, type: .work, completedNaturally: true)
+
+        try store.saveSession(old)
+        try store.saveSession(recent)
+
+        let loaded = store.loadSessions()
+        XCTAssertEqual(loaded.count, 1)
+        XCTAssertEqual(loaded[0].id, recent.id)
+    }
+
+    func testSaveSessionCapsAtMaxSessions() throws {
+        let now = Date()
+        // Seed the file with 500 sessions directly to avoid O(n^2) save loop
+        let seeded = (0..<SessionStore.maxSessions).map { i in
+            Session(startTime: now.addingTimeInterval(TimeInterval(-3600 * (i + 1))), endTime: now.addingTimeInterval(TimeInterval(-3600 * i)), plannedDuration: 1500, actualDuration: 1500, type: .work, completedNaturally: true)
+        }
+        let data = try JSONEncoder().encode(seeded)
+        try data.write(to: tempDir.appendingPathComponent("sessions.json"))
+
+        let extra = Session(startTime: now.addingTimeInterval(-60), endTime: now, plannedDuration: 1500, actualDuration: 1500, type: .work, completedNaturally: true)
+        try store.saveSession(extra)
+
+        let loaded = store.loadSessions()
+        XCTAssertEqual(loaded.count, SessionStore.maxSessions)
+        // The newest session (the one just saved) must be retained
+        XCTAssertTrue(loaded.contains { $0.id == extra.id })
+        // The oldest seeded session must be pruned
+        XCTAssertFalse(loaded.contains { $0.id == seeded[SessionStore.maxSessions - 1].id })
+    }
+
+    func testSaveSessionKeepsRecentSessions() throws {
+        let now = Date()
+        let session = Session(startTime: now.addingTimeInterval(-60), endTime: now, plannedDuration: 1500, actualDuration: 1500, type: .work, completedNaturally: true)
+        try store.saveSession(session)
+
+        let loaded = store.loadSessions()
+        XCTAssertEqual(loaded.count, 1)
+        XCTAssertEqual(loaded[0].id, session.id)
+    }
+
+    // MARK: - Atomic Write Tests
+
+    func testAtomicWriteLeavesNoTempFile() throws {
+        let session = Session(startTime: Date(), endTime: Date(), plannedDuration: 1500, actualDuration: 1500, type: .work, completedNaturally: true)
+        try store.saveSession(session)
+
+        let contents = try FileManager.default.contentsOfDirectory(atPath: tempDir.path)
+        XCTAssertEqual(contents.count, 1)
+        XCTAssertEqual(contents[0], "sessions.json")
+    }
 }

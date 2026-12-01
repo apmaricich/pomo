@@ -24,8 +24,16 @@ final class ConfigTests: XCTestCase {
     }
 
     func testParseOverrides_withSoundFlag() throws {
-        let overrides = try parseOverrides(["pomo", "-s", "/path/to/sound.mp3"])
-        XCTAssertEqual(overrides.sound, "/path/to/sound.mp3")
+        let path = makeTempSoundFile()
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let overrides = try parseOverrides(["pomo", "-s", path])
+        XCTAssertEqual(overrides.sound, path)
+    }
+
+    private func makeTempSoundFile() -> String {
+        let path = NSTemporaryDirectory() + "pomo-test-\(UUID().uuidString).mp3"
+        FileManager.default.createFile(atPath: path, contents: Data("test".utf8))
+        return path
     }
 
     func testParseOverrides_withMultipleFlags() throws {
@@ -52,9 +60,11 @@ final class ConfigTests: XCTestCase {
     }
 
     func testResolveConfig_withSoundOverride() throws {
-        let overrides = try parseOverrides(["pomo", "-s", "my-sound"])
+        let path = makeTempSoundFile()
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let overrides = try parseOverrides(["pomo", "-s", path])
         let config = resolveConfig(overrides)
-        XCTAssertEqual(config.sound, "my-sound")
+        XCTAssertEqual(config.sound, path)
     }
 
     func testParseErrorDescription_unknownFlag() {

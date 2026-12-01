@@ -44,24 +44,18 @@ pomo break
 # Custom duration long break
 pomo break -d 15
 
-# Log completed sessions manually
-pomo log -m 45                    # Log 45 minutes of work
-pomo log -h 2                     # Log 2 hours of work
-pomo log -m 30 -t "10am"          # Log with custom start time
-pomo log -m 15 --break            # Log a 15-minute break
-
 # View statistics
 pomo stats
 pomo stats --week
 pomo stats --month
 pomo stats --year
 
-# Log manual time (for work done without the timer)
-pomo log -m 45                     # Log 45 minutes of work
-pomo log -h 2                      # Log 2 hours of work
-pomo log -m 30 -t "10am"           # Log with custom start time
-pomo log -m 15 --break             # Log a manual break
-pomo log -h 1 -t "14:00"           # Log hours with 24h start time
+# Log completed sessions manually
+pomo log -m 45                    # Log 45 minutes of work
+pomo log -h 2                     # Log 2 hours of work
+pomo log -m 30 -t "10am"          # Log with custom start time
+pomo log -m 15 --break            # Log a 15-minute break
+pomo log -h 1 -t "14:00"          # Log hours with 24h start time
 ```
 
 ## Timer Controls
@@ -92,14 +86,61 @@ pomo stats --year
 ### Sample Output
 
 ```
-Today's Pomodoro Statistics
-===========================
-Date: 2026-11-15
-Completed Sessions: 4
-Total Work Time: 1h 40m
-Skipped Sessions: 1
-Average Session Length: 25m
+📊 Pomodoro Stats - today
+==================================================
+
+📈 Work Sessions
+--------------------------------------------------
+  Sessions: 4
+  Completed naturally: 3
+  Total planned: 1h 40m
+  Total actual: 1h 40m
+
+☕ Breaks
+--------------------------------------------------
+  Breaks taken: 3
+  Skipped: 1
+  Total duration: 15m
+  Average duration: 5m
+
+📊 Summary
+--------------------------------------------------
+  Total time spent: 1h 55m
+  Focus time: 1h 40m
 ```
+
+Note: in the real terminal output, the title/separator, "Work Sessions", "Breaks" and "Summary" headings are ANSI-colored, and an overflow line (`Overflow: +Xm`) appears when actual time exceeds planned time. The sample above shows the text without color codes.
+
+## Log Completed Sessions
+
+Manually log work time or breaks that weren't tracked with the timer:
+
+```bash
+# Log 45 minutes of work
+pomo log -m 45
+
+# Log 2 hours of work
+pomo log -h 2
+
+# Log 30 minutes of work with a custom start time (12-hour or 24-hour format)
+pomo log -m 30 -t "10am"
+pomo log -m 30 -t "14:00"
+
+# Log a 15-minute break
+pomo log -m 15 --break
+```
+
+Logged sessions appear in statistics alongside timer sessions.
+
+## Session Storage
+
+Completed sessions are stored in `~/.config/pomo/sessions.json`. Each session record includes:
+
+- Start and end timestamps
+- Planned vs. actual duration
+- Session type (work or break)
+- Source (timer or manual)
+- Completion status (completed, skipped, or interrupted)
 
 ## Configuration
 
@@ -117,37 +158,6 @@ Persistent settings are stored in `~/.config/pomo/config.json`:
 CLI flags override persisted values, which override built-in defaults.
 
 Supports any format playable by afplay: MP3, WAV, AAC, FLAC, AIFF, CAF, OGG, MIDI, and more.
-
-### Session Storage
-
-## Log Completed Sessions
-
-Manually log work time or breaks that weren't tracked with the timer:
-
-```bash
-# Log 45 minutes of work
-pomo log -m 45
-
-# Log 2 hours of work
-pomo log -h 2
-
-# Log 30 minutes of work with a custom start time
-pomo log -m 30 -t "10am"
-
-# Log a 15-minute break
-pomo log -m 15 --break
-```
-
-Logged sessions appear in statistics alongside timer sessions.
-
-## Session Storage
-
-Completed sessions are stored in `~/.config/pomo/sessions.json`. Each session record includes:
-
-- Start and end timestamps
-- Planned vs. actual duration
-- Session type (work or break)
-- Completion status (completed, skipped, or interrupted)
 
 ## Building
 

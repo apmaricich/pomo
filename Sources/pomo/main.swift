@@ -28,7 +28,7 @@ func detectSubcommand(_ args: [String]) -> (Subcommand, [String]) {
         case "stats":
             return (.stats, Array(args[1...]))
         case "log":
-            return (.log, Array(args[1...]))
+            return (.log, Array(args[2...]))
         default:
             break
         }

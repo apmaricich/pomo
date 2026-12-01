@@ -33,9 +33,14 @@ func loadConfig() -> Config {
         .appendingPathComponent(configDirName)
     let configPath = configDir.appendingPathComponent(configFileName)
 
+    guard FileManager.default.fileExists(atPath: configPath.path) else {
+        return defaults
+    }
+
     guard let data = try? Data(contentsOf: configPath),
           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     else {
+        FileHandle.standardError.write("Warning: could not decode config file at \(configPath.path); using defaults\n".data(using: .utf8)!)
         return defaults
     }
 
@@ -55,7 +60,12 @@ func saveConfig(_ config: Config) {
         .appendingPathComponent(".config")
         .appendingPathComponent(configDirName)
 
-    try? FileManager.default.createDirectory(at: configDir, withIntermediateDirectories: true)
+    do {
+        try FileManager.default.createDirectory(at: configDir, withIntermediateDirectories: true)
+    } catch {
+        FileHandle.standardError.write("Warning: could not create config directory: \(error.localizedDescription)\n".data(using: .utf8)!)
+        return
+    }
 
     var json: [String: Any] = [
         "duration": config.duration,
@@ -71,9 +81,14 @@ func saveConfig(_ config: Config) {
         withJSONObject: json,
         options: [.prettyPrinted]
     ) else {
+        FileHandle.standardError.write("Warning: could not encode config; not saved\n".data(using: .utf8)!)
         return
     }
 
     let configPath = configDir.appendingPathComponent(configFileName)
-    try? data.write(to: configPath, options: [.atomic])
+    do {
+        try data.write(to: configPath, options: [.atomic])
+    } catch {
+        FileHandle.standardError.write("Warning: could not write config to \(configPath.path): \(error.localizedDescription)\n".data(using: .utf8)!)
+    }
 }
